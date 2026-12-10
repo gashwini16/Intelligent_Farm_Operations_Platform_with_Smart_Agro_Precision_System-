@@ -102,6 +102,7 @@ def retrieve(question: str):
 
 class ChatRequest(BaseModel):
     question: str
+    context: str = ""
 
 
 class ChatResponse(BaseModel):
@@ -133,6 +134,8 @@ def chat(request: ChatRequest):
             detail="Question must be 2000 characters or fewer.",
         )
 
+    farm_context = (request.context or "").strip()[:20000]
+
     try:
         if client and document_embeddings is not None:
             query_embedding = create_embeddings([question])[0]
@@ -153,12 +156,19 @@ def chat(request: ChatRequest):
 
         if client:
             prompt = (
-                "You are an agricultural assistant. Answer using the "
-                "provided agricultural context. If the context does not "
-                "contain enough information, say so. Do not invent facts. "
-                "Use simple language.\n\n"
-                f"Agricultural context:\n{context}\n\n"
-                f"Farmer's question: {question}"
+                "You are the assistant inside a farm management platform. "
+                "The FARM DATA below is the user's own live records and is the "
+                "most important input: when the question is about their farm, "
+                "their crops, dates, stock, tasks or plots, answer from it and "
+                "quote the actual names, dates and numbers. If the farm data "
+                "does not contain what was asked (for example a crop they do "
+                "not grow), say clearly that it is not in their records, then "
+                "give short, practical general guidance from the AGRICULTURAL "
+                "CONTEXT or common agronomy knowledge and label it as general "
+                "guidance. Never invent records. Use simple language.\n\n"
+                f"FARM DATA:\n{farm_context or 'No farm data available.'}\n\n"
+                f"AGRICULTURAL CONTEXT:\n{context}\n\n"
+                f"Question: {question}"
             )
             response = None
             last_error = None
@@ -174,11 +184,17 @@ def chat(request: ChatRequest):
             answer = response.text or "I couldn't generate an answer."
         else:
             answer = (
-                "Based on the retrieved agricultural knowledge: "
+                "The AI model is not configured (GEMINI_API_KEY is missing in the "
+                "ai service), so I can only show general notes, not answer from "
+                "your farm data. Set the key in .env and restart the ai service.\n\n"
+                "Closest general note: "
                 f"{sources[0] if sources else 'No matching guidance was found.'} "
                 "For crop-specific treatment decisions, confirm the recommendation "
                 "with a qualified local agronomist."
             )
+
+        if farm_context:
+            sources = ["Your farm data (live records from the platform)", *sources]
 
         return ChatResponse(
             answer=answer,

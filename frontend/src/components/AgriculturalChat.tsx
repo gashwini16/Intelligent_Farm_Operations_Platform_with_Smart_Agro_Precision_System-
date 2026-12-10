@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { assistantApi } from '@/api/endpoints'
 import { errorMessage } from '@/lib/axios'
+import { useFarm } from '@/contexts/useFarm'
 
 type Message = {
   role: 'assistant' | 'user'
@@ -16,6 +17,7 @@ const suggestions = [
 ]
 
 export default function AgriculturalChat() {
+  const { farmId } = useFarm()
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'assistant',
@@ -41,7 +43,7 @@ export default function AgriculturalChat() {
     setError('')
 
     try {
-      const data = (await assistantApi.chat({ question: text })) as { answer?: string; sources?: string[] }
+      const data = (await assistantApi.chat({ question: text, farmId })) as { answer?: string; sources?: string[] }
 
       setMessages(current => [
         ...current,
