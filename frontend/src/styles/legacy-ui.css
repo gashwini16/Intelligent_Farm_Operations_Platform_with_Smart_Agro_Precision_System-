@@ -375,3 +375,17 @@ table td { padding: 16px 20px; }
 .data-table th { font-size: 0.75rem; }
 .data-table td { font-size: 0.92rem; }
 .farm-chat-form { background: transparent; border-top: 1px solid var(--border); }
+
+/* ---- Two-column forms ---- */
+.form-fields, .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18px;
+  align-items: start;
+}
+.form-fields > .form-full, .form-grid > .form-full { grid-column: 1 / -1; }
+.form-grid > .field-hint { grid-column: 1 / -1; }
+.form-grid .field { margin-bottom: 14px; }
+@media (max-width: 560px) {
+  .form-fields { grid-template-columns: 1fr; }
+}

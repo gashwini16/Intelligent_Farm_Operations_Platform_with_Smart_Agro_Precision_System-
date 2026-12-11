@@ -17,6 +17,8 @@ export interface FieldDef {
   step?: number | 'any'
   placeholder?: string
   hint?: string
+  /** Span both columns (textareas always do). */
+  wide?: boolean
 }
 
 export type FormValues = Record<string, string | number | undefined>
@@ -73,6 +75,7 @@ function FormBody({ fields, initial, submitLabel, onClose, onSubmit }: Omit<Prop
 
   return (
     <form onSubmit={submit} noValidate>
+      <div className="form-fields">
       {fields.map((f) => {
         const id = `field-${f.name}`
         const error = errors[f.name]?.message
@@ -97,7 +100,7 @@ function FormBody({ fields, initial, submitLabel, onClose, onSubmit }: Omit<Prop
             : {}),
         }
         return (
-          <div className="field" key={f.name}>
+          <div className={`field${f.wide || f.type === 'textarea' ? ' form-full' : ''}`} key={f.name}>
             <label className="field-label" htmlFor={id}>
               {f.label}
               {f.required && <span aria-hidden="true"> *</span>}
@@ -136,6 +139,7 @@ function FormBody({ fields, initial, submitLabel, onClose, onSubmit }: Omit<Prop
           </div>
         )
       })}
+      </div>
       {formError && (
         <p role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {formError}
@@ -156,7 +160,7 @@ function FormBody({ fields, initial, submitLabel, onClose, onSubmit }: Omit<Prop
 export function FormDialog({ open, title, description, fields, initial, submitLabel, onClose, onSubmit }: Props) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className={fields.length > 3 ? 'max-w-2xl' : undefined}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className={description ? '' : 'sr-only'}>{description ?? title}</DialogDescription>

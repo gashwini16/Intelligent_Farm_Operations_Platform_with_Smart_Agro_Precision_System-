@@ -1,5 +1,6 @@
 import os
 import re
+import time
 from pathlib import Path
 
 import numpy as np
@@ -41,7 +42,13 @@ DOCUMENT_PATH = BASE_DIR / "documents" / "agriculture.txt"
 # Model names can change depending on availability and account access.
 EMBEDDING_MODEL = "gemini-embedding-001"
 CHAT_MODEL = os.getenv("GEMINI_CHAT_MODEL", "gemini-3.1-flash-lite")
-FALLBACK_CHAT_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"]
+# Tried in order when the primary model is overloaded or retired. Override with a
+# comma-separated GEMINI_FALLBACK_MODELS if Google retires these names too.
+FALLBACK_CHAT_MODELS = [
+    m.strip()
+    for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite,gemini-3.8-flash").split(",")
+    if m.strip()
+]
 
 
 def load_documents():
@@ -173,12 +180,20 @@ def chat(request: ChatRequest):
             response = None
             last_error = None
             for model_name in [CHAT_MODEL, *FALLBACK_CHAT_MODELS]:
-                try:
-                    response = client.models.generate_content(model=model_name, contents=prompt)
+                for attempt in range(2):
+                    try:
+                        response = client.models.generate_content(model=model_name, contents=prompt)
+                        break
+                    except Exception as model_error:
+                        last_error = model_error
+                        print(f"ERROR: model {model_name} failed: {model_error}", flush=True)
+                        # 503 "high demand" is temporary: retry once before moving on.
+                        if "503" in str(model_error) and attempt == 0:
+                            time.sleep(2)
+                            continue
+                        break
+                if response is not None:
                     break
-                except Exception as model_error:
-                    last_error = model_error
-                    print(f"ERROR: model {model_name} failed: {model_error}", flush=True)
             if response is None:
                 raise last_error
             answer = response.text or "I couldn't generate an answer."

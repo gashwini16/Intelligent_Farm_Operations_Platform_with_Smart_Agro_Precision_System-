@@ -11,7 +11,7 @@ import { errorMessage } from '@/lib/axios'
 function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
     <div className="grid min-h-svh place-items-center bg-gradient-to-br from-brand-50 to-soil-100 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-surface p-7 shadow-lg">
+      <div className="w-full max-w-xl rounded-2xl border border-neutral-200 bg-surface p-7 shadow-lg">
         <div className="flex items-center gap-2 text-brand-700">
           <Wheat aria-hidden="true" />
           <span className="font-semibold">Intelligent Farm Operations</span>
@@ -113,8 +113,9 @@ export function RegisterPage() {
   return (
     <AuthShell title="Create your account" subtitle="Farm owners manage farms. Field workers are assigned to farms by an owner.">
       <form onSubmit={onSubmit} noValidate>
+        <div className="form-fields">
         {fields.map((f) => (
-          <div className="field" key={f.name}>
+          <div className={`field${f.name === 'email' || f.name === 'password' ? ' form-full' : ''}`} key={f.name}>
             <label className="field-label" htmlFor={f.name}>{f.label}</label>
             <input
               id={f.name}
@@ -128,12 +129,13 @@ export function RegisterPage() {
             {errors[f.name] && <span className="field-error" role="alert">{errors[f.name]?.message}</span>}
           </div>
         ))}
-        <div className="field">
+        <div className="field form-full">
           <label className="field-label" htmlFor="role">I am a</label>
           <select id="role" className="field-control" {...register('role')}>
             <option value="FARM_OWNER">Farm owner</option>
             <option value="FIELD_WORKER">Field worker</option>
           </select>
+        </div>
         </div>
         {error && <p role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         <Button type="submit" className="w-full" disabled={isSubmitting}>{isSubmitting ? 'Creating account…' : 'Create account'}</Button>
