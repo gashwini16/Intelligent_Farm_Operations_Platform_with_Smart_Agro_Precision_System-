@@ -18,3 +18,10 @@ npm-debug.log*
 # OS files
 .DS_Store
 Farm_agro/
+
+# Editors and local files
+.idea/
+.vscode/
+*.zip
+*.patch
+update/
